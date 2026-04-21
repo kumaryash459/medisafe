@@ -1,100 +1,93 @@
 'use client';
 
 import { useAuth } from '@/lib/auth-context';
-import { Navbar } from '@/components/navbar';
 import { PrescriptionCard } from '@/components/prescription-card';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { mockPrescriptions } from '@/lib/mockData';
+import { cn } from '@/lib/utils';
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const recentPrescriptions = mockPrescriptions.slice(0, 3);
 
   return (
-    <>
-      <Navbar title="Dashboard" />
-      <div className="flex-1 overflow-auto">
-        <div className="p-8 space-y-8">
-          {/* Welcome Section */}
-          <div className="space-y-2">
-            <h1 className="text-4xl font-bold text-foreground">
-              Welcome back, {user?.name?.split(' ')[0]}!
-            </h1>
-            <p className="text-muted-foreground text-lg">
-              Manage your prescriptions and stay on top of your medication schedule
-            </p>
-          </div>
+    <div className="space-y-10">
+      {/* Welcome Section */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-2">
+          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight">
+            Welcome back, <span className="text-primary">{user?.name?.split(' ')[0]}</span>! 👋
+          </h1>
+          <p className="text-muted-foreground text-lg max-w-2xl">
+            Your health dashboard is up to date. You have {mockPrescriptions.length} active prescriptions currently being monitored.
+          </p>
+        </div>
+        <Button asChild size="lg" className="shadow-lg shadow-primary/20 rounded-full">
+          <Link href="/prescriptions/upload">Upload New</Link>
+        </Button>
+      </div>
 
-          {/* Quick Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card className="p-6">
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-muted-foreground">Total Prescriptions</p>
-                <p className="text-4xl font-bold text-foreground">{mockPrescriptions.length}</p>
-                <p className="text-xs text-muted-foreground pt-2">
-                  {mockPrescriptions.filter((p) => p.riskLevel === 'high').length} high-risk
-                </p>
+      {/* Quick Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {[
+          { label: 'Total Prescriptions', value: mockPrescriptions.length, sub: `${mockPrescriptions.filter(p => p.riskLevel === 'high').length} high-risk`, color: 'text-foreground' },
+          { label: 'Active Medicines', value: mockPrescriptions.reduce((acc, p) => acc + p.medicines.length, 0), sub: 'Across all files', color: 'text-foreground' },
+          { label: 'Health Score', value: '92%', sub: 'All checks passed', color: 'text-green-500' },
+        ].map((stat, i) => (
+          <Card key={i} className="glass-card p-6 border-white/10 hover:bg-white/20 transition-all cursor-default">
+            <div className="space-y-2">
+              <p className="text-xs uppercase tracking-widest font-bold text-muted-foreground">{stat.label}</p>
+              <p className={cn("text-5xl font-black", stat.color)}>{stat.value}</p>
+              <div className="flex items-center gap-2 pt-2">
+                <div className="w-1 h-1 rounded-full bg-primary" />
+                <p className="text-xs font-semibold text-muted-foreground">{stat.sub}</p>
               </div>
-            </Card>
-
-            <Card className="p-6">
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-muted-foreground">Active Medicines</p>
-                <p className="text-4xl font-bold text-foreground">
-                  {mockPrescriptions.reduce((acc, p) => acc + p.medicines.length, 0)}
-                </p>
-                <p className="text-xs text-muted-foreground pt-2">Across all prescriptions</p>
-              </div>
-            </Card>
-
-            <Card className="p-6">
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-muted-foreground">Health Score</p>
-                <p className="text-4xl font-bold text-accent">92%</p>
-                <p className="text-xs text-muted-foreground pt-2">All checks passed</p>
-              </div>
-            </Card>
-          </div>
-
-          {/* Recent Prescriptions */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold text-foreground">Recent Prescriptions</h2>
-              <Button asChild variant="outline">
-                <Link href="/prescriptions/history">View All</Link>
-              </Button>
             </div>
+          </Card>
+        ))}
+      </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {recentPrescriptions.map((prescription) => (
-                <PrescriptionCard
-                  key={prescription.id}
-                  prescription={prescription}
-                  href={`/prescriptions/${prescription.id}`}
-                />
-              ))}
-            </div>
-          </div>
+      {/* Recent Prescriptions */}
+      <div className="space-y-6">
+        <div className="flex items-center justify-between border-b border-white/10 pb-4">
+          <h2 className="text-2xl font-bold tracking-tight">Recent Analysis</h2>
+          <Link href="/prescriptions/history" className="text-sm font-bold text-primary hover:underline transition-all">
+            Browse All &rarr;
+          </Link>
+        </div>
 
-          {/* Quick Actions */}
-          <div className="space-y-4">
-            <h2 className="text-2xl font-bold text-foreground">Quick Actions</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Button asChild className="h-16 text-base">
-                <Link href="/prescriptions/upload">📤 Upload New Prescription</Link>
-              </Button>
-              <Button asChild className="h-16 text-base" variant="outline">
-                <Link href="/reminders">🔔 Manage Reminders</Link>
-              </Button>
-              <Button asChild className="h-16 text-base" variant="outline">
-                <Link href="/ask-ai">💬 Ask AI Questions</Link>
-              </Button>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {recentPrescriptions.map((prescription) => (
+            <PrescriptionCard
+              key={prescription.id}
+              prescription={prescription}
+              href={`/prescriptions/${prescription.id}`}
+            />
+          ))}
         </div>
       </div>
-    </>
+
+      {/* Quick Actions */}
+      <div className="glass-card p-8 bg-primary/5 border-primary/10">
+        <h2 className="text-xl font-bold mb-6">Health Shortcuts</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            { label: 'Upload Prescription', icon: '📤', href: '/prescriptions/upload' },
+            { label: 'Manage Reminders', icon: '🔔', href: '/reminders' },
+            { label: 'Chat with AI', icon: '💬', href: '/ask-ai' },
+            { label: 'Update Profile', icon: '👤', href: '/profile' },
+          ].map((action, i) => (
+            <Button key={i} asChild variant="outline" className="h-auto py-6 glass flex flex-col gap-3 hover:bg-primary hover:text-white transition-all">
+              <Link href={action.href}>
+                <span className="text-2xl">{action.icon}</span>
+                <span className="font-bold">{action.label}</span>
+              </Link>
+            </Button>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

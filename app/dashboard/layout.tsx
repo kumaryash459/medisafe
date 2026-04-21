@@ -3,7 +3,7 @@
 import { useAuth } from '@/lib/auth-context';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Sidebar } from '@/components/sidebar';
+import { Navbar } from '@/components/navbar';
 
 export default function DashboardLayout({
   children,
@@ -28,11 +28,13 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="flex h-screen bg-background">
-      <Sidebar />
-      <div className="ml-64 flex-1 flex flex-col overflow-hidden">
-        {children}
-      </div>
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      <main className="pt-16 min-h-screen">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-in fade-in duration-700">
+          {children}
+        </div>
+      </main>
     </div>
   );
 }

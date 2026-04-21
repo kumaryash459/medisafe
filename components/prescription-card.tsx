@@ -6,6 +6,8 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { RiskBadge } from './risk-badge';
 
+import { cn } from '@/lib/utils';
+
 interface PrescriptionCardProps {
   prescription: Prescription;
   href?: string;
@@ -19,49 +21,47 @@ export function PrescriptionCard({ prescription, href }: PrescriptionCardProps) 
   });
 
   const content = (
-    <Card className="p-6 hover:shadow-lg transition-shadow">
+    <Card className="glass-card p-6 transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl hover:bg-white/20 group">
       <div className="flex items-start justify-between mb-4">
         <div>
-          <h3 className="text-lg font-semibold text-foreground">
+          <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">
             Dr. {prescription.doctorName}
           </h3>
-          <p className="text-sm text-muted-foreground">{prescription.hospitalName}</p>
+          <p className="text-sm font-medium text-muted-foreground">{prescription.hospitalName}</p>
         </div>
         <RiskBadge level={prescription.riskLevel} />
       </div>
 
-      <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
-        <span>📅 {formattedDate}</span>
-        <span>💊 {prescription.medicines.length} medicine(s)</span>
+      <div className="flex items-center justify-between text-sm text-muted-foreground mb-4 font-medium">
+        <span className="flex items-center gap-1.5">📅 {formattedDate}</span>
+        <span className="flex items-center gap-1.5">💊 {prescription.medicines.length} medicine(s)</span>
       </div>
 
-      <div className="mb-4">
-        <p className="text-sm font-medium text-foreground mb-2">Medicines:</p>
-        <ul className="space-y-1">
+      <div className="mb-6">
+        <p className="text-xs uppercase tracking-wider font-bold text-muted-foreground mb-3">Medicines</p>
+        <div className="space-y-2">
           {prescription.medicines.slice(0, 3).map((medicine, index) => (
-            <li key={index} className="text-sm text-muted-foreground">
-              • {medicine.name} ({medicine.dosage})
-            </li>
+            <div key={index} className="flex items-center gap-2 text-sm text-foreground/80">
+              <div className="w-1.5 h-1.5 rounded-full bg-primary/40" />
+              <span className="font-medium">{medicine.name}</span>
+              <span className="text-xs opacity-60">({medicine.dosage})</span>
+            </div>
           ))}
           {prescription.medicines.length > 3 && (
-            <li className="text-sm text-accent font-medium">
+            <p className="text-sm text-primary font-bold mt-2">
               +{prescription.medicines.length - 3} more
-            </li>
+            </p>
           )}
-        </ul>
+        </div>
       </div>
 
       {href && (
-        <Button asChild className="w-full" variant="outline">
+        <Button asChild className="w-full glass hover:bg-primary hover:text-white transition-all shadow-md group-hover:shadow-primary/20" variant="outline">
           <Link href={href}>View Details</Link>
         </Button>
       )}
     </Card>
   );
-
-  if (href) {
-    return content;
-  }
 
   return content;
 }

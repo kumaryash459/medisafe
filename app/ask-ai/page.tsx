@@ -24,7 +24,6 @@ export default function AskAIPage() {
   const handleSendMessage = async (messageText: string) => {
     if (!messageText.trim()) return;
 
-    // Add user message
     const userMessage: ChatMessage = {
       id: Date.now().toString(),
       role: 'user',
@@ -36,8 +35,7 @@ export default function AskAIPage() {
     setInput('');
     setIsLoading(true);
 
-    // Simulate AI response
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 1200));
 
     const aiResponse: ChatMessage = {
       id: (Date.now() + 1).toString(),
@@ -71,64 +69,64 @@ export default function AskAIPage() {
   };
 
   return (
-    <>
-      <Navbar title="Ask AI Pharmacist" />
-      <div className="flex-1 flex flex-col">
-        {/* Chat Area */}
-        <div className="flex-1 overflow-auto p-8">
+    <div className="min-h-screen bg-background flex flex-col">
+      <Navbar />
+      <main className="flex-1 pt-20 pb-24 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto h-full flex flex-col">
           {messages.length === 0 ? (
-            <div className="max-w-2xl mx-auto space-y-8">
-              <div className="text-center space-y-3 py-12">
-                <p className="text-5xl">💬</p>
-                <h2 className="text-2xl font-bold text-foreground">
-                  Ask Your AI Pharmacist
+            <div className="space-y-12 py-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+              <div className="text-center space-y-4">
+                <div className="w-16 h-16 bg-primary/20 rounded-2xl flex items-center justify-center mx-auto text-3xl">💬</div>
+                <h2 className="text-3xl md:text-5xl font-black text-foreground tracking-tight">
+                  Ask Your <span className="text-primary italic">AI Pharmacist</span>
                 </h2>
-                <p className="text-muted-foreground">
-                  Get instant answers about your medications and prescriptions
+                <p className="text-muted-foreground text-lg max-w-xl mx-auto">
+                  Instant, intelligent answers about your medications, potential side effects, and health schedule.
                 </p>
               </div>
 
-              {/* Suggested Questions */}
-              <div className="space-y-3">
-                <p className="text-sm font-semibold text-foreground">Popular questions:</p>
-                <div className="grid gap-2">
+              <div className="space-y-4">
+                <p className="text-xs uppercase tracking-widest font-bold text-muted-foreground text-center">Suggested Topics</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {suggestedQuestions.map((question, index) => (
-                    <button
+                    <Button
                       key={index}
+                      variant="ghost"
                       onClick={() => handleSendMessage(question)}
-                      className="p-3 text-left rounded-lg bg-card border border-border hover:bg-secondary transition-colors text-foreground text-sm"
+                      className="glass h-auto p-4 justify-start text-left whitespace-normal hover:bg-primary/10 hover:text-primary transition-all border-white/5 rounded-xl group"
                     >
-                      {question}
-                    </button>
+                      <span className="text-muted-foreground group-hover:text-primary transition-colors mr-3 opacity-50">#</span>
+                      <span className="font-medium text-sm">{question}</span>
+                    </Button>
                   ))}
                 </div>
               </div>
             </div>
           ) : (
-            <div className="max-w-2xl mx-auto space-y-4">
+            <div className="space-y-6 max-w-2xl mx-auto w-full pb-10">
               {messages.map((message) => (
                 <div
                   key={message.id}
-                  className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  className={`flex w-full ${message.role === 'user' ? 'justify-end pl-12' : 'justify-start pr-12'} animate-in fade-in slide-in-from-bottom-2`}
                 >
                   <div
-                    className={`max-w-xs lg:max-w-md px-4 py-3 rounded-lg ${
+                    className={`px-5 py-4 rounded-2xl shadow-sm text-sm md:text-base leading-relaxed ${
                       message.role === 'user'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-card border border-border text-foreground'
+                        ? 'bg-primary text-primary-foreground rounded-tr-none'
+                        : 'glass text-foreground rounded-tl-none'
                     }`}
                   >
-                    <p className="text-sm">{message.content}</p>
+                    <p>{message.content}</p>
                   </div>
                 </div>
               ))}
               {isLoading && (
-                <div className="flex justify-start">
-                  <div className="bg-card border border-border text-foreground px-4 py-3 rounded-lg">
-                    <div className="flex gap-2">
-                      <div className="w-2 h-2 bg-muted-foreground rounded-full animate-pulse"></div>
-                      <div className="w-2 h-2 bg-muted-foreground rounded-full animate-pulse delay-100"></div>
-                      <div className="w-2 h-2 bg-muted-foreground rounded-full animate-pulse delay-200"></div>
+                <div className="flex justify-start pr-12 animate-in fade-in">
+                  <div className="glass text-foreground px-5 py-4 rounded-2xl rounded-tl-none">
+                    <div className="flex gap-1.5">
+                      <div className="w-1.5 h-1.5 bg-foreground/30 rounded-full animate-bounce"></div>
+                      <div className="w-1.5 h-1.5 bg-foreground/30 rounded-full animate-bounce [animation-delay:0.2s] text-foreground">.</div>
+                      <div className="w-1.5 h-1.5 bg-foreground/30 rounded-full animate-bounce [animation-delay:0.4s] text-foreground">.</div>
                     </div>
                   </div>
                 </div>
@@ -136,36 +134,58 @@ export default function AskAIPage() {
             </div>
           )}
         </div>
+      </main>
 
-        {/* Input Area */}
-        <div className="border-t border-border bg-card p-6">
-          <div className="max-w-2xl mx-auto">
-            <div className="flex gap-3">
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyPress={(e) => {
-                  if (e.key === 'Enter' && !isLoading) {
-                    handleSendMessage(input);
-                  }
-                }}
-                placeholder="Ask a question about your medications..."
-                disabled={isLoading}
-                className="flex-1 border-border"
-              />
-              <Button
-                onClick={() => handleSendMessage(input)}
-                disabled={isLoading || !input.trim()}
-              >
-                Send
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground mt-3 text-center">
-              💡 For urgent medical concerns, contact your doctor directly
-            </p>
+      {/* Floating Input Area */}
+      <div className="fixed bottom-0 left-0 right-0 p-4 md:p-8 bg-gradient-to-t from-background via-background to-transparent z-40">
+        <div className="max-w-2xl mx-auto">
+          <div className="glass-card p-2 flex gap-2 items-center border-white/20 shadow-2xl">
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyPress={(e) => {
+                if (e.key === 'Enter' && !isLoading) {
+                  handleSendMessage(input);
+                }
+              }}
+              placeholder="Ask anything about your health..."
+              disabled={isLoading}
+              className="flex-1 bg-transparent border-none focus:ring-0 px-4 py-3 text-sm md:text-base outline-none"
+            />
+            <Button
+              onClick={() => handleSendMessage(input)}
+              disabled={isLoading || !input.trim()}
+              size="icon"
+              className="rounded-xl h-12 w-12"
+            >
+              <Send className="w-5 h-5" />
+            </Button>
           </div>
+          <p className="text-[10px] text-muted-foreground mt-3 text-center uppercase tracking-widest font-bold opacity-60">
+            MediSafe AI provides general info. Consult a doctor for medical advice.
+          </p>
         </div>
       </div>
-    </>
+    </div>
+  );
+}
+
+function Send(props: any) {
+  return (
+    <svg
+      {...props}
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m22 2-7 20-4-9-9-4Z" />
+      <path d="M22 2 11 13" />
+    </svg>
   );
 }
