@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PrescriptionAIChat } from '@/components/prescription-ai-chat';
 
 export default function UploadPrescriptionPage() {
   const router = useRouter();
@@ -65,9 +66,12 @@ export default function UploadPrescriptionPage() {
     <>
       <Navbar title="Upload Prescription" />
       <div className="flex-1 overflow-auto">
-        <div className="p-8 max-w-2xl mx-auto">
-          <Card className="p-8">
-            <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="p-8 max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            {/* Upload Form */}
+            <div className="lg:col-span-2">
+              <Card className="p-8">
+                <form onSubmit={handleSubmit} className="space-y-6">
               {/* File Upload */}
               <div className="space-y-3">
                 <Label>Prescription Image</Label>
@@ -148,14 +152,21 @@ export default function UploadPrescriptionPage() {
                 </Button>
               </div>
             </form>
-          </Card>
+            </Card>
 
-          {/* Info Box */}
-          <Card className="mt-6 p-4 bg-secondary/20 border-secondary/30">
-            <p className="text-sm text-foreground">
-              <span className="font-semibold">💡 Tip:</span> Take a clear photo of your prescription for best results. Make sure all text is readable and the document is well-lit.
-            </p>
-          </Card>
+            {/* Info Box */}
+            <Card className="p-4 bg-secondary/20 border-secondary/30">
+              <p className="text-sm text-foreground">
+                <span className="font-semibold">💡 Tip:</span> Take a clear photo of your prescription for best results. Make sure all text is readable and the document is well-lit.
+              </p>
+            </Card>
+            </div>
+
+            {/* AI Chat Sidebar */}
+            <div className="lg:col-span-1">
+              <PrescriptionAIChat fileName={file?.name} />
+            </div>
+          </div>
         </div>
       </div>
     </>
