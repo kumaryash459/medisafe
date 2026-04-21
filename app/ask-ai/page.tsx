@@ -1,191 +1,192 @@
 'use client';
 
-import { useState } from 'react';
-import { Navbar } from '@/components/navbar';
-import { Card } from '@/components/ui/card';
+import { useState, useRef, useEffect } from 'react';
+import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { ChatMessage } from '@/lib/types';
-
-const suggestedQuestions = [
-  'What are the side effects of my current medications?',
-  'Can I take these medicines together?',
-  'What should I do if I miss a dose?',
-  'Are there any dietary restrictions with my medications?',
-  'When will I see improvements from my medications?',
-  'How do I store my medications properly?',
-];
+import { Card } from '@/components/ui/card';
+import { Send, Bot, User, Sparkles, Lightbulb, Mic } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import ReactMarkdown from 'react-markdown';
 
 export default function AskAIPage() {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const { chatHistory, addChatMessage, prescriptions } = useStore();
   const [input, setInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const handleSendMessage = async (messageText: string) => {
-    if (!messageText.trim()) return;
-
-    const userMessage: ChatMessage = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: messageText,
-      timestamp: new Date().toISOString(),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
-    setInput('');
-    setIsLoading(true);
-
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-
-    const aiResponse: ChatMessage = {
-      id: (Date.now() + 1).toString(),
-      role: 'assistant',
-      content: generateAIResponse(messageText),
-      timestamp: new Date().toISOString(),
-    };
-
-    setMessages((prev) => [...prev, aiResponse]);
-    setIsLoading(false);
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const generateAIResponse = (question: string): string => {
-    const responses: Record<string, string> = {
-      'side effects': 'Common side effects vary by medication. Monitor for dizziness, nausea, or headaches and report any unusual symptoms to your doctor immediately.',
-      'together': 'Check with your doctor about drug interactions. Some medications can reduce effectiveness or cause adverse reactions when combined.',
-      'miss': 'If you miss a dose, take it as soon as you remember unless it\'s almost time for the next dose. Never double dose.',
-      'dietary': 'Some medications should be taken with food, others on an empty stomach. Avoid alcohol and grapefruit with certain medications.',
-      'improvements': 'Most medications take 2-4 weeks to show effects. Continue taking as prescribed and monitor progress.',
-      'store': 'Store medications at room temperature away from moisture and heat. Keep away from children and pets. Check expiration dates regularly.',
-    };
+  useEffect(() => {
+    scrollToBottom();
+  }, [chatHistory, isTyping]);
 
-    const lowerQuestion = question.toLowerCase();
-    for (const [key, response] of Object.entries(responses)) {
-      if (lowerQuestion.includes(key)) {
-        return response;
+  const handleSend = async () => {
+    if (!input.trim()) return;
+    
+    const userMsg = input;
+    setInput('');
+    addChatMessage({ role: 'user', content: userMsg });
+    setIsTyping(true);
+
+    try {
+      const activeMedicines = prescriptions.flatMap(p => p.medicines.map(m => m.name)).join(", ");
+      
+      const formData = new FormData();
+      formData.append('message', userMsg);
+      if (activeMedicines) formData.append('context', activeMedicines);
+
+      const response = await fetch('http://localhost:8000/chat', {
+        method: 'POST',
+        body: formData
+      });
+
+      const data = await response.json();
+      
+      if (response.ok) {
+        addChatMessage({ role: 'assistant', content: data.reply });
+      } else {
+        throw new Error(data.detail || "Failed to get response");
       }
+    } catch (error: any) {
+      addChatMessage({ 
+        role: 'assistant', 
+        content: `Error: ${error.message}. Please make sure your AI backend is running on port 8000.` 
+      });
+    } finally {
+      setIsTyping(false);
     }
+  };
 
-    return 'Based on your prescriptions, I recommend discussing this question with your doctor for personalized advice. Always consult healthcare professionals for medical decisions.';
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <Navbar />
-      <main className="flex-1 pt-20 pb-24 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto h-full flex flex-col">
-          {messages.length === 0 ? (
-            <div className="space-y-12 py-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
-              <div className="text-center space-y-4">
-                <div className="w-16 h-16 bg-primary/20 rounded-2xl flex items-center justify-center mx-auto text-3xl">💬</div>
-                <h2 className="text-3xl md:text-5xl font-black text-foreground tracking-tight">
-                  Ask Your <span className="text-primary italic">AI Pharmacist</span>
-                </h2>
-                <p className="text-muted-foreground text-lg max-w-xl mx-auto">
-                  Instant, intelligent answers about your medications, potential side effects, and health schedule.
-                </p>
-              </div>
+    <div className="container mx-auto p-4 md:p-8 mt-16 max-w-4xl h-[calc(100vh-100px)] flex flex-col">
+      <div className="mb-6 flex items-center gap-3">
+        <div className="w-10 h-10 rounded-xl bg-teal-600 flex items-center justify-center shadow-md">
+          <Sparkles className="w-5 h-5 text-white" />
+        </div>
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">MediSafe AI Chat</h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">Powered by your local AI Model</p>
+        </div>
+      </div>
 
-              <div className="space-y-4">
-                <p className="text-xs uppercase tracking-widest font-bold text-muted-foreground text-center">Suggested Topics</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {suggestedQuestions.map((question, index) => (
-                    <Button
-                      key={index}
-                      variant="ghost"
-                      onClick={() => handleSendMessage(question)}
-                      className="glass h-auto p-4 justify-start text-left whitespace-normal hover:bg-primary/10 hover:text-primary transition-all border-white/5 rounded-xl group"
+      <Card className="flex-1 flex flex-col overflow-hidden border border-slate-200 dark:border-slate-800 shadow-xl shadow-slate-200/40 dark:shadow-none bg-white dark:bg-slate-900 rounded-2xl">
+        <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+          {chatHistory.length === 0 ? (
+            <div className="h-full flex flex-col items-center justify-center text-center max-w-lg mx-auto">
+              <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.5 }}>
+                <div className="w-20 h-20 bg-gradient-to-br from-teal-400 to-teal-600 text-white rounded-2xl flex items-center justify-center mb-6 shadow-lg shadow-teal-500/20 mx-auto">
+                  <Bot className="w-10 h-10" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">How can I help you today?</h3>
+                <p className="text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
+                  I am your MediSafe Specialized Assistant. I can help with medication questions, side effects, and health wellness. I will only answer medical-related queries.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                  {['Can I take this with coffee?', 'What are the side effects?', 'Missed my morning dose', 'Explain these medications'].map(q => (
+                    <Button 
+                      key={q} 
+                      variant="outline" 
+                      className="justify-start h-auto py-3 px-4 bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-teal-300 dark:hover:border-teal-700 hover:bg-teal-50 dark:hover:bg-teal-900/20 hover:text-teal-700 dark:hover:text-teal-300 transition-all text-left font-medium rounded-xl group"
+                      onClick={() => setInput(q)}
                     >
-                      <span className="text-muted-foreground group-hover:text-primary transition-colors mr-3 opacity-50">#</span>
-                      <span className="font-medium text-sm">{question}</span>
+                      <Lightbulb className="w-4 h-4 mr-2 text-amber-500 shrink-0 group-hover:scale-110 transition-transform" />
+                      <span className="truncate">{q}</span>
                     </Button>
                   ))}
                 </div>
-              </div>
+              </motion.div>
             </div>
           ) : (
-            <div className="space-y-6 max-w-2xl mx-auto w-full pb-10">
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`flex w-full ${message.role === 'user' ? 'justify-end pl-12' : 'justify-start pr-12'} animate-in fade-in slide-in-from-bottom-2`}
+            <AnimatePresence initial={false}>
+              {chatHistory.map((msg) => (
+                <motion.div
+                  key={msg.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'} mb-6`}
                 >
-                  <div
-                    className={`px-5 py-4 rounded-2xl shadow-sm text-sm md:text-base leading-relaxed ${
-                      message.role === 'user'
-                        ? 'bg-primary text-primary-foreground rounded-tr-none'
-                        : 'glass text-foreground rounded-tl-none'
-                    }`}
-                  >
-                    <p>{message.content}</p>
-                  </div>
-                </div>
-              ))}
-              {isLoading && (
-                <div className="flex justify-start pr-12 animate-in fade-in">
-                  <div className="glass text-foreground px-5 py-4 rounded-2xl rounded-tl-none">
-                    <div className="flex gap-1.5">
-                      <div className="w-1.5 h-1.5 bg-foreground/30 rounded-full animate-bounce"></div>
-                      <div className="w-1.5 h-1.5 bg-foreground/30 rounded-full animate-bounce [animation-delay:0.2s] text-foreground">.</div>
-                      <div className="w-1.5 h-1.5 bg-foreground/30 rounded-full animate-bounce [animation-delay:0.4s] text-foreground">.</div>
+                  <div className={`flex gap-4 max-w-[85%] md:max-w-[75%] ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
+                    <div className={`w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm ${msg.role === 'user' ? 'bg-slate-900 dark:bg-slate-800 text-white' : 'bg-gradient-to-br from-teal-400 to-teal-600 text-white'}`}>
+                      {msg.role === 'user' ? <User className="w-4 h-4 md:w-5 md:h-5" /> : <Bot className="w-4 h-4 md:w-5 md:h-5" />}
+                    </div>
+                    <div className={`px-5 py-4 rounded-2xl ${msg.role === 'user' ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-tr-sm' : 'bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm rounded-tl-sm text-slate-800 dark:text-slate-200'}`}>
+                      <div className="prose prose-sm md:prose-base prose-slate dark:prose-invert max-w-none">
+                        <ReactMarkdown>{msg.content}</ReactMarkdown>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
           )}
+          
+          {isTyping && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-start mb-6">
+              <div className="flex gap-4 max-w-[85%]">
+                <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gradient-to-br from-teal-400 to-teal-600 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <Bot className="w-4 h-4 md:w-5 md:h-5" />
+                </div>
+                <div className="px-5 py-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-800 shadow-sm rounded-tl-sm flex items-center">
+                  <div className="flex gap-1.5 items-center">
+                    <motion.div animate={{ scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }} transition={{ duration: 1, repeat: Infinity, delay: 0 }} className="w-2 h-2 bg-teal-500 rounded-full" />
+                    <motion.div animate={{ scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }} transition={{ duration: 1, repeat: Infinity, delay: 0.2 }} className="w-2 h-2 bg-teal-500 rounded-full" />
+                    <motion.div animate={{ scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }} transition={{ duration: 1, repeat: Infinity, delay: 0.4 }} className="w-2 h-2 bg-teal-500 rounded-full" />
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+          <div ref={messagesEndRef} />
         </div>
-      </main>
-
-      {/* Floating Input Area */}
-      <div className="fixed bottom-0 left-0 right-0 p-4 md:p-8 bg-gradient-to-t from-background via-background to-transparent z-40">
-        <div className="max-w-2xl mx-auto">
-          <div className="glass-card p-2 flex gap-2 items-center border-white/20 shadow-2xl">
-            <input
+        
+        <div className="p-4 md:p-6 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800">
+          <div className="relative flex items-end bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm focus-within:ring-2 focus-within:ring-teal-500/20 focus-within:border-teal-500 transition-all p-1">
+            <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyPress={(e) => {
-                if (e.key === 'Enter' && !isLoading) {
-                  handleSendMessage(input);
-                }
-              }}
-              placeholder="Ask anything about your health..."
-              disabled={isLoading}
-              className="flex-1 bg-transparent border-none focus:ring-0 px-4 py-3 text-sm md:text-base outline-none"
+              onKeyDown={handleKeyDown}
+              placeholder="Ask your AI model anything..."
+              className="w-full resize-none bg-transparent py-3 pl-4 pr-24 text-sm md:text-base focus:outline-none scrollbar-hide min-h-[48px] max-h-[160px] dark:text-white"
+              rows={1}
             />
-            <Button
-              onClick={() => handleSendMessage(input)}
-              disabled={isLoading || !input.trim()}
-              size="icon"
-              className="rounded-xl h-12 w-12"
-            >
-              <Send className="w-5 h-5" />
-            </Button>
+            <div className="absolute right-2 bottom-2 flex gap-1">
+              <Button 
+                variant="ghost"
+                size="icon" 
+                className="rounded-xl text-slate-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-900/20 w-10 h-10 transition-colors"
+                onClick={() => setInput("Explain my medications in simple terms")}
+              >
+                <Mic className="w-4 h-4" />
+              </Button>
+              <Button 
+                size="icon" 
+                className="rounded-xl bg-teal-600 hover:bg-teal-700 w-10 h-10 shadow-sm transition-transform active:scale-95 disabled:opacity-50"
+                onClick={handleSend}
+                disabled={!input.trim() || isTyping}
+              >
+                <Send className="w-4 h-4 ml-0.5" />
+              </Button>
+            </div>
           </div>
-          <p className="text-[10px] text-muted-foreground mt-3 text-center uppercase tracking-widest font-bold opacity-60">
-            MediSafe AI provides general info. Consult a doctor for medical advice.
-          </p>
+          <div className="flex justify-between items-center mt-3 px-2">
+            <p className="text-xs text-slate-400 font-medium">
+              Connected to Local AI Backend
+            </p>
+            <p className="text-[10px] text-slate-400">
+              Consult your doctor for medical advice.
+            </p>
+          </div>
         </div>
-      </div>
+      </Card>
     </div>
-  );
-}
-
-function Send(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="m22 2-7 20-4-9-9-4Z" />
-      <path d="M22 2 11 13" />
-    </svg>
   );
 }

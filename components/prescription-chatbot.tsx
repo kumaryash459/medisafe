@@ -110,56 +110,79 @@ export function PrescriptionChatbot() {
     setStep('upload');
     await simulateTyping(<p>Got it! Analyzing your prescription now... This usually takes a few seconds. 🔬</p>);
     
-    // Simulate processing
     setIsTyping(true);
-    await new Promise((resolve) => setTimeout(resolve, 3000));
-    setIsTyping(false);
+    try {
+      const formData = new FormData();
+      formData.append('image', selectedFile);
 
-    // Show Analysis
-    setStep('analysis');
-    await simulateTyping(
-      <div className="space-y-4 w-full">
-        <div className="flex items-center gap-2 text-green-500 font-bold">
-          <CheckCircle2 className="w-5 h-5" />
-          Analysis Complete
-        </div>
-        
-        <div className="glass-card p-4 bg-primary/5 border-primary/20">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-medium">Prescription Safety Score</span>
-            <Badge variant="outline" className="bg-green-500/20 text-green-600 border-green-500/20">LOW RISK</Badge>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-bold">9.2</span>
-            <span className="text-muted-foreground">/ 10</span>
-          </div>
-          <Progress value={92} className="h-2 mt-3" />
-        </div>
+      const response = await fetch('/api/analyze-prescription', {
+        method: 'POST',
+        body: formData,
+      });
 
+      const result = await response.json();
+
+      if (!result.success) throw new Error(result.error);
+
+      const data = result.data;
+      
+      // Show Analysis
+      setStep('analysis');
+      await simulateTyping(
+        <div className="space-y-4 w-full">
+          <div className="flex items-center gap-2 text-green-500 font-bold">
+            <CheckCircle2 className="w-5 h-5" />
+            Analysis Complete
+          </div>
+          
+          <div className="glass-card p-4 bg-primary/5 border-primary/20">
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-sm font-medium">Prescription Safety Score</span>
+              <Badge variant="outline" className={cn(
+                data.score === 'Safe' ? "bg-green-500/20 text-green-600 border-green-500/20" :
+                data.score === 'Caution' ? "bg-yellow-500/20 text-yellow-600 border-yellow-500/20" :
+                "bg-red-500/20 text-red-600 border-red-500/20"
+              )}>
+                {data.scoreEmoji} {data.score.toUpperCase()} RISK
+              </Badge>
+            </div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-4xl font-bold">{data.score === 'Safe' ? '9.2' : data.score === 'Caution' ? '6.5' : '3.2'}</span>
+              <span className="text-muted-foreground">/ 10</span>
+            </div>
+            <Progress value={data.score === 'Safe' ? 92 : data.score === 'Caution' ? 65 : 32} className="h-2 mt-3" />
+          </div>
+
+          <div className="space-y-2">
+            <p className="font-semibold text-sm">Summary:</p>
+            <ul className="text-sm space-y-1 list-disc pl-4 opacity-90">
+              <li>{data.medicines.length} medications identified</li>
+              <li>{data.interactions.length > 0 ? `${data.interactions.length} potential interactions found` : 'No major drug interactions found'}</li>
+              <li>{data.fullExplanation.substring(0, 100)}...</li>
+            </ul>
+          </div>
+        </div>
+      );
+
+      await simulateTyping(
         <div className="space-y-2">
-          <p className="font-semibold text-sm">Summary:</p>
-          <ul className="text-sm space-y-1 list-disc pl-4 opacity-90">
-            <li>3 medications identified correctly</li>
-            <li>No major drug-drug interactions found</li>
-            <li>Dosage instructions appear standard</li>
-          </ul>
+          <p>I've also prepared some follow-up questions you might have. Feel free to ask anything!</p>
+          <div className="flex flex-wrap gap-2">
+            {['What were the medicines?', 'Explain dosage', 'Are there side effects?'].map(q => (
+              <Button key={q} variant="outline" size="sm" className="glass h-auto py-2 px-3 text-xs" onClick={() => handleSendMessage(q)}>
+                {q}
+              </Button>
+            ))}
+          </div>
         </div>
-      </div>
-    );
-
-    await simulateTyping(
-      <div className="space-y-2">
-        <p>I've also prepared some follow-up questions you might have. Feel free to ask anything!</p>
-        <div className="flex flex-wrap gap-2">
-          {['What were the medicines?', 'Explain dosage', 'Are there side effects?'].map(q => (
-            <Button key={q} variant="outline" size="sm" className="glass h-auto py-2 px-3 text-xs" onClick={() => handleSendMessage(q)}>
-              {q}
-            </Button>
-          ))}
-        </div>
-      </div>
-    );
-    setStep('qa');
+      );
+    } catch (error) {
+      console.error("Analysis failed:", error);
+      await simulateTyping(<p className="text-red-500">Sorry, I encountered an error while analyzing your prescription. Please try again with a clearer image.</p>);
+    } finally {
+      setIsTyping(false);
+      setStep('qa');
+    }
   };
 
   const handleSendMessage = async (text?: string) => {
@@ -170,38 +193,31 @@ export function PrescriptionChatbot() {
     setInputValue('');
     
     setIsTyping(true);
-    await new Promise((resolve) => setTimeout(resolve, 1500));
     
-    // Simple mock responses
-    let response: React.ReactNode = "That's a great question. Based on common medical knowledge, you should follow your doctor's instructions strictly. Would you like me to clarify a specific part?";
-    
-    if (message.includes('medicine')) {
-      response = (
-        <div className="space-y-2">
-          <p>I identified these medications:</p>
-          <div className="grid gap-2">
-            <div className="p-2 glass rounded-md flex items-center gap-3">
-              <span className="text-xl">💊</span>
-              <div>
-                <p className="text-sm font-bold">Amoxicillin 500mg</p>
-                <p className="text-xs opacity-70">Antibiotic</p>
-              </div>
-            </div>
-            <div className="p-2 glass rounded-md flex items-center gap-3">
-              <span className="text-xl">💊</span>
-              <div>
-                <p className="text-sm font-bold">Paracetamol 500mg</p>
-                <p className="text-xs opacity-70">Pain Reliever</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      );
-    }
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: [
+            ...messages.map(m => ({ role: m.role, content: m.content })),
+            { role: 'user', content: message }
+          ]
+        }),
+      });
 
-    addMessage('ai', response);
-    setIsTyping(false);
+      const result = await response.json();
+      if (!result.success) throw new Error(result.error);
+
+      addMessage('ai', result.content);
+    } catch (error) {
+      console.error("Chat failed:", error);
+      addMessage('ai', "I'm sorry, I'm having trouble connecting right now. Please try again in a moment.");
+    } finally {
+      setIsTyping(false);
+    }
   };
+
 
   return (
     <Card className="flex flex-col h-[700px] w-full max-w-4xl mx-auto glass shadow-2xl relative overflow-hidden rounded-3xl border-white/20">
